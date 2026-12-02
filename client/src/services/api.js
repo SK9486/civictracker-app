@@ -50,5 +50,26 @@ export const api = {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Failed to submit complaint');
     return data;
+  },
+
+  async getComplaintDetails(token, id) {
+    const res = await fetch(`${API_BASE_URL}/complaints/${id}`, {
+      method: 'GET',
+      headers: getHeaders(token),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to fetch complaint details');
+    return data;
+  },
+
+  async submitReview(token, id, reviewData) {
+    const res = await fetch(`${API_BASE_URL}/complaints/${id}/review`, {
+      method: 'POST',
+      headers: getHeaders(token),
+      body: JSON.stringify(reviewData),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to submit review');
+    return data;
   }
 };

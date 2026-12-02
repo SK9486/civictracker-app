@@ -2,16 +2,33 @@ import { query } from "../../config/db.js";
 
 export const getMyComplaints = async (req, res) => {
   try {
-    const citizenId = req.user.id;
-    const result = await query(
-      `SELECT c.*, w.name as ward_name, l.name as locality_name 
-       FROM complaints c
-       LEFT JOIN wards w ON c.ward_id = w.id
-       LEFT JOIN localities l ON c.locality_id = l.id
-       WHERE c.citizen_id = $1
-       ORDER BY c.submission_timestamp DESC`,
-      [citizenId],
-    );
+    const userId = req.user.id;
+    const userRole = req.user.role;
+
+    let queryText, queryParams;
+
+    if (userRole === 'Citizen') {
+      queryText = `SELECT c.*, w.name as ward_name, l.name as locality_name 
+                   FROM complaints c
+                   LEFT JOIN wards w ON c.ward_id = w.id
+                   LEFT JOIN localities l ON c.locality_id = l.id
+                   WHERE c.citizen_id = $1
+                   ORDER BY c.submission_timestamp DESC`;
+      queryParams = [userId];
+    } else {
+      // Officials (Department Officer, Ward Representative, Department Head, System Administrator) see all grievances
+      queryText = `SELECT c.*, w.name as ward_name, l.name as locality_name, d.name as department_name, u.username as citizen_name
+                   FROM complaints c
+                   LEFT JOIN wards w ON c.ward_id = w.id
+                   LEFT JOIN localities l ON c.locality_id = l.id
+                   LEFT JOIN complaint_assignments ca ON c.id = ca.complaint_id AND ca.end_timestamp IS NULL
+                   LEFT JOIN departments d ON ca.department_id = d.id
+                   LEFT JOIN users u ON c.citizen_id = u.id
+                   ORDER BY c.submission_timestamp DESC`;
+      queryParams = [];
+    }
+
+    const result = await query(queryText, queryParams);
 
     res.json({ complaints: result.rows });
   } catch (err) {

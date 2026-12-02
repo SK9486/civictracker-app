@@ -7,8 +7,8 @@ const router = express.Router();
 // Citizen submits a complaint
 router.post('/', authenticateToken, authorizeRole(['Citizen']), submitComplaint);
 
-// Citizen tracks their own complaints
-router.get('/mine', authenticateToken, authorizeRole(['Citizen']), getMyComplaints);
+// Track complaints (Citizens see their own, Officials/Admins see all assigned/system complaints)
+router.get('/mine', authenticateToken, authorizeRole(['Citizen', 'Ward Representative', 'Department Officer', 'Department Head', 'System Administrator']), getMyComplaints);
 
 // Get complaint details and activity timeline
 router.get('/:id', authenticateToken, getComplaintDetails);

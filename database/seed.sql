@@ -28,3 +28,16 @@ INSERT INTO zones (id, city_id, name) VALUES (1, 1, 'North Zone') ON CONFLICT (i
 INSERT INTO wards (id, zone_id, ward_number, name) VALUES (1, 1, 1, 'Ward 1 - Civil Lines') ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO localities (id, ward_id, name) VALUES (1, 1, 'Park Street Area') ON CONFLICT (id) DO NOTHING;
+
+-- Seed Test Official Accounts (Password: password123 for both, sk@gmail.com password: 12345678)
+INSERT INTO users (id, username, email, password_hash) VALUES
+(901, 'WardRepAlex', 'ward.rep@civictrack.com', '$2b$10$rK2qL9v8.hQx3zJ5wF7v1.e4s6d8f0g2h4j6k8l0z2x4c6v8b0n2m'),
+(902, 'DeptOfficerSam', 'dept.officer@civictrack.com', '$2b$10$rK2qL9v8.hQx3zJ5wF7v1.e4s6d8f0g2h4j6k8l0z2x4c6v8b0n2m'),
+(903, 'DeptOfficerSK', 'sk@gmail.com', '$2b$10$6FrQ3TbZ.zQJHYFqcjSB/.FEk/IGz96cyoUix6Vyo.ijGg9kT3C2m')
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO user_roles (user_id, role_id) VALUES
+(901, 2), -- Ward Representative
+(902, 3), -- Department Officer
+(903, 3)  -- Department Officer (SK)
+ON CONFLICT DO NOTHING;

@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import Navbar from './components/Navbar.jsx';
 import StatusBadge from './components/StatusBadge.jsx';
 import PerformanceDashboard from './pages/PerformanceDashboard.jsx';
+import ComplaintDetailModal from './components/ComplaintDetailModal.jsx';
 import { api } from './services/api.js';
 
 function MainApp() {
@@ -11,6 +12,7 @@ function MainApp() {
   const [complaints, setComplaints] = useState([]);
   const [loading, setLoading] = useState(false);
   const [authMode, setAuthMode] = useState('login');
+  const [selectedComplaintId, setSelectedComplaintId] = useState(null);
 
   // Form states
   const [email, setEmail] = useState('');
@@ -186,25 +188,29 @@ function MainApp() {
           <div className="space-y-6">
             <div className="flex justify-between items-center">
               <div>
-                <h2 className="text-xl font-bold text-slate-900">My Complaints</h2>
-                <p className="text-sm text-slate-500">Track and manage your submitted grievances</p>
+                <h2 className="text-xl font-bold text-slate-900">{user?.role === 'Citizen' ? 'My Complaints' : 'Grievance Management Portal'}</h2>
+                <p className="text-sm text-slate-500">{user?.role === 'Citizen' ? 'Track and manage your submitted grievances' : 'Review, update status, and manage incoming public complaints'}</p>
               </div>
-              <button 
-                onClick={() => setCurrentTab('new')} 
-                className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium text-sm transition shadow-sm"
-              >
-                + Report Grievance
-              </button>
+              {user?.role === 'Citizen' && (
+                <button 
+                  onClick={() => setCurrentTab('new')} 
+                  className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium text-sm transition shadow-sm"
+                >
+                  + Report Grievance
+                </button>
+              )}
             </div>
 
             {loading ? (
               <div className="text-center py-12 text-slate-500">Loading complaints...</div>
             ) : complaints.length === 0 ? (
               <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-12 text-center">
-                <p className="text-slate-500 mb-4">You haven't submitted any complaints yet.</p>
-                <button onClick={() => setCurrentTab('new')} className="bg-blue-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-700 transition text-sm">
-                  Submit Your First Complaint
-                </button>
+                <p className="text-slate-500 mb-4">{user?.role === 'Citizen' ? "You haven't submitted any complaints yet." : "No complaints found in the system."}</p>
+                {user?.role === 'Citizen' && (
+                  <button onClick={() => setCurrentTab('new')} className="bg-blue-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-700 transition text-sm">
+                    Submit Your First Complaint
+                  </button>
+                )}
               </div>
             ) : (
               <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
@@ -221,7 +227,7 @@ function MainApp() {
                   </thead>
                   <tbody className="divide-y divide-slate-100 text-sm">
                     {complaints.map(c => (
-                      <tr key={c.id} className="hover:bg-slate-50">
+                      <tr key={c.id} onClick={() => setSelectedComplaintId(c.id)} className="hover:bg-blue-50/50 cursor-pointer transition">
                         <td className="p-4 font-semibold text-slate-900">#{c.id}</td>
                         <td className="p-4 text-slate-800 font-medium">{c.title}</td>
                         <td className="p-4"><StatusBadge status={c.status} /></td>
@@ -324,6 +330,15 @@ function MainApp() {
           <PerformanceDashboard />
         )}
       </main>
+
+      {selectedComplaintId && (
+        <ComplaintDetailModal 
+          token={token} 
+          complaintId={selectedComplaintId} 
+          onClose={() => setSelectedComplaintId(null)} 
+          onUpdated={loadComplaints} 
+        />
+      )}
     </div>
   );
 }
