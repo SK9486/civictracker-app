@@ -1,12 +1,28 @@
-# CivicTrack — Public Complaint & Accountability Platform
+# CivicTrack — Public Complaint & Accountability Platform (v1.0.0 Baseline)
 
 > A full-stack web-based grievance management and government performance monitoring platform for Civitas City.
 
 ---
 
-## 🚀 Project Overview & Vision
-CivicTrack bridges the communication gap between citizens and government authorities by providing a transparent, permanent record of public complaints. It enforces the complete accountability loop:
-**Submission → Department Confirmation → Official Investigation & Forwarding → Resolution → Citizen Verification & Rating → Public Performance Dashboards.**
+## 📌 Version 1.0.0 Baseline Release
+This repository represents **CivicTrack v1.0.0 (Stable Baseline)**, delivering the complete PERN stack core:
+- PostgreSQL relational schema & seed data (12 core tables)
+- JWT authentication & bcrypt password hashing
+- RBAC middleware (`authenticateToken`, `authorizeRole`)
+- Complaint submission, official workflows, forwarding, and audit activity logging
+- Citizen verification & 1–5 star review lifecycle
+- SQL-based performance aggregation APIs (`/api/performance/city`, `/api/performance/departments`)
+- Responsive frontend portal
+
+---
+
+## 🗺️ Version 2.0 Roadmap (In Progress)
+Per the `CivicTrack_V2_Project_Plan.pdf`, V2 focuses on:
+1. **Frontend Architecture & Shell (V2.1):** Modularizing the React SPA with React Router and Auth Context.
+2. **Complete Citizen Portal (V2.2):** Advanced filtering, search, complaint timelines, and profile management.
+3. **Official Operations Workspaces (V2.3):** Role-specific queues for Ward Representatives and Department Officers.
+4. **Performance Dashboards (V2.4):** Interactive charts and aggregate metrics views.
+5. **Security, Testing & Deployment (V2.5–V2.7):** Automated tests and hardened error handling.
 
 ---
 
