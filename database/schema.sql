@@ -89,3 +89,18 @@ CREATE TABLE IF NOT EXISTS citizen_reviews (
   verified_status VARCHAR(50) NOT NULL CHECK (verified_status IN ('Verified Resolved', 'Reopened')),
   created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS complaint_assignments (
+  id SERIAL PRIMARY KEY,
+  complaint_id INT REFERENCES complaints(id) ON DELETE CASCADE,
+  department_id INT REFERENCES departments(id) ON DELETE CASCADE,
+  assigned_user_id INT REFERENCES users(id),
+  assigning_user_id INT REFERENCES users(id),
+  assignment_timestamp TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  end_timestamp TIMESTAMP WITH TIME ZONE,
+  reassignment_reason TEXT
+);
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_active_complaint_assignment 
+ON complaint_assignments (complaint_id) 
+WHERE end_timestamp IS NULL;

@@ -11,7 +11,8 @@ export const getDepartmentPerformance = async (req, res) => {
          SUM(CASE WHEN c.status = 'Rejected' THEN 1 ELSE 0 END) as rejected,
          ROUND(AVG(cr.rating), 2) as average_rating
        FROM departments d
-       LEFT JOIN complaints c ON d.id = c.department_id
+       LEFT JOIN complaint_assignments ca ON d.id = ca.department_id AND ca.end_timestamp IS NULL
+       LEFT JOIN complaints c ON ca.complaint_id = c.id
        LEFT JOIN citizen_reviews cr ON c.id = cr.complaint_id
        GROUP BY d.id, d.name
        ORDER BY total_received DESC`,

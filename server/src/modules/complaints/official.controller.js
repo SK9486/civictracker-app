@@ -62,6 +62,21 @@ export const forwardComplaint = async (req, res) => {
         .json({ error: "department_id and reason are required" });
     }
 
+    // 1. Close existing active assignment
+    await query(
+      `UPDATE complaint_assignments 
+       SET end_timestamp = CURRENT_TIMESTAMP, reassignment_reason = $1 
+       WHERE complaint_id = $2 AND end_timestamp IS NULL`,
+      [reason, id]
+    );
+
+    // 2. Insert new active assignment
+    await query(
+      `INSERT INTO complaint_assignments (complaint_id, department_id, assigning_user_id, assignment_timestamp)
+       VALUES ($1, $2, $3, CURRENT_TIMESTAMP)`,
+      [id, department_id, req.user.id]
+    );
+
     const updateResult = await query(
       `UPDATE complaints SET department_id = $1 WHERE id = $2 RETURNING *`,
       [department_id, id],

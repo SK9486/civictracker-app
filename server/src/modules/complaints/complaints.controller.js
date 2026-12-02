@@ -69,10 +69,20 @@ export const submitComplaint = async (req, res) => {
       deadline,
     ]);
     const newComplaint = createComplaintResult.rows[0];
+
+    // Assign to initial department based on category_id (1-4)
+    const department_id = category_id <= 4 ? category_id : 1;
+    await query(
+      `INSERT INTO complaint_assignments (complaint_id, department_id, assigning_user_id, assignment_timestamp)
+       VALUES ($1, $2, $3, $4)`,
+      [newComplaint.id, department_id, citizen_id, submissionTime]
+    );
+
     return res.status(201).json({
       message: "Complaint created successfully",
       complaint: {
         ...newComplaint,
+        department_id,
       },
     });
   } catch (err) {
