@@ -14,13 +14,22 @@ import { pool } from './db.js';
 const runSchema = async () => {
   try {
     const schemaPath = path.resolve(__dirname, '../../../database/schema.sql');
-    const sql = fs.readFileSync(schemaPath, 'utf8');
+    const seedPath = path.resolve(__dirname, '../../../database/seed.sql');
+
+    const schemaSql = fs.readFileSync(schemaPath, 'utf8');
+    const seedSql = fs.readFileSync(seedPath, 'utf8');
+
     console.log('Executing database schema...');
-    await pool.query(sql);
+    await pool.query(schemaSql);
     console.log('Database schema executed successfully.');
+
+    console.log('Executing database seed...');
+    await pool.query(seedSql);
+    console.log('Database seed executed successfully.');
+
     process.exit(0);
   } catch (err) {
-    console.error('Error executing schema:', err);
+    console.error('Error executing schema/seed:', err);
     process.exit(1);
   }
 };
