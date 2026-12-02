@@ -1,0 +1,82 @@
+import { query } from "../../config/db.js";
+
+export const getMyComplaints = async (req, res) => {
+  try {
+    const citizenId = req.user.id;
+    const result = await query(
+      `SELECT c.*, w.name as ward_name, l.name as locality_name 
+       FROM complaints c
+       LEFT JOIN wards w ON c.ward_id = w.id
+       LEFT JOIN localities l ON c.locality_id = l.id
+       WHERE c.citizen_id = $1
+       ORDER BY c.submission_timestamp DESC`,
+      [citizenId],
+    );
+
+    res.json({ complaints: result.rows });
+  } catch (err) {
+    console.error("Error fetching complaints:", err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+};
+
+// TODO: Implement 'submitComplaint' controller function below.
+// Requirements:
+// 1. Extract title, description, category_id, ward_id, locality_id, visibility from req.body.
+// 2. Get citizen_id from req.user.id.
+// 3. Insert complaint into 'complaints' table with status 'Submitted' and current timestamp.
+// 4. Return 201 Created with the newly created complaint record.
+export const submitComplaint = async (req, res) => {
+  try {
+    const {
+      title,
+      description,
+      category_id,
+      ward_id,
+      locality_id,
+      visibility,
+    } = req.body;
+    if (
+      !title ||
+      !description ||
+      !category_id ||
+      !ward_id ||
+      !locality_id ||
+      !visibility
+    ) {
+      return res.status(400).json({
+        error:
+          "title, description, category_id, ward_id, locality_id and visibility are required",
+      });
+    }
+    const citizen_id = req.user.id;
+    const submissionTime = new Date();
+    // Default deadline 3 days from now for prototype
+    const deadline = new Date(Date.now() + 3 * 24 * 60 * 60 * 1000);
+
+    const compliantCreateQuery =
+      "INSERT INTO complaints (citizen_id, category_id, title, description, visibility, status, ward_id, locality_id, submission_timestamp, original_deadline) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) RETURNING *";
+    const createComplaintResult = await query(compliantCreateQuery, [
+      citizen_id,
+      category_id,
+      title,
+      description,
+      visibility,
+      "Submitted",
+      ward_id,
+      locality_id,
+      submissionTime,
+      deadline,
+    ]);
+    const newComplaint = createComplaintResult.rows[0];
+    return res.status(201).json({
+      message: "Complaint created successfully",
+      complaint: {
+        ...newComplaint,
+      },
+    });
+  } catch (err) {
+    console.error("Complaint submission error:", err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+};

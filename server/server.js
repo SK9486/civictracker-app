@@ -4,6 +4,7 @@ import helmet from "helmet";
 import dotenv from "dotenv";
 import { testConnection } from "./src/config/db.js";
 import authRoutes from "./src/modules/auth/auth.routes.js";
+import complaintRoutes from "./src/modules/complaints/complaints.routes.js";
 
 dotenv.config();
 
@@ -21,6 +22,9 @@ app.get("/api/health", (req, res) => {
 
 // Auth routes
 app.use("/api/auth", authRoutes);
+
+// Complaint routes
+app.use("/api/complaints", complaintRoutes);
 
 app.listen(PORT, async () => {
   console.log(`Server running on port ${PORT}`);
