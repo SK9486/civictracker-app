@@ -79,3 +79,13 @@ CREATE TABLE IF NOT EXISTS complaint_activities (
   notes TEXT,
   timestamp TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
+
+CREATE TABLE IF NOT EXISTS citizen_reviews (
+  id SERIAL PRIMARY KEY,
+  complaint_id INT REFERENCES complaints(id) ON DELETE CASCADE,
+  citizen_id INT REFERENCES users(id) ON DELETE CASCADE,
+  rating INT CHECK (rating BETWEEN 1 AND 5),
+  comment TEXT,
+  verified_status VARCHAR(50) NOT NULL CHECK (verified_status IN ('Verified Resolved', 'Reopened')),
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);

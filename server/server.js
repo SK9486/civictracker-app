@@ -6,6 +6,7 @@ import { testConnection } from "./src/config/db.js";
 import authRoutes from "./src/modules/auth/auth.routes.js";
 import complaintRoutes from "./src/modules/complaints/complaints.routes.js";
 import officialRoutes from "./src/modules/complaints/official.routes.js";
+import verificationRoutes from "./src/modules/complaints/verification.routes.js";
 
 dotenv.config();
 
@@ -27,6 +28,7 @@ app.use("/api/auth", authRoutes);
 // Complaint routes
 app.use("/api/complaints", complaintRoutes);
 app.use("/api/complaints", officialRoutes);
+app.use("/api/complaints", verificationRoutes);
 
 app.listen(PORT, async () => {
   console.log(`Server running on port ${PORT}`);
