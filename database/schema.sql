@@ -60,6 +60,7 @@ CREATE TABLE IF NOT EXISTS complaints(
   id SERIAL PRIMARY KEY,
   citizen_id INT REFERENCES users(id) ON DELETE CASCADE,
   category_id INT REFERENCES complaint_categories(id) ON DELETE CASCADE,
+  department_id INT REFERENCES departments(id),
   title VARCHAR(255) NOT NULL,
   description TEXT NOT NULL,
   visibility VARCHAR(20) NOT NULL CHECK(visibility IN ('public','private')),
@@ -68,4 +69,13 @@ CREATE TABLE IF NOT EXISTS complaints(
   locality_id INT REFERENCES localities(id) ON DELETE CASCADE,
   submission_timestamp TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
   original_deadline TIMESTAMP WITH TIME ZONE
+);
+
+CREATE TABLE IF NOT EXISTS complaint_activities (
+  id SERIAL PRIMARY KEY,
+  complaint_id INT REFERENCES complaints(id) ON DELETE CASCADE,
+  actor_id INT REFERENCES users(id) ON DELETE CASCADE,
+  action VARCHAR(255) NOT NULL,
+  notes TEXT,
+  timestamp TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
 );
