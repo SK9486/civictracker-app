@@ -7,6 +7,7 @@ import authRoutes from "./src/modules/auth/auth.routes.js";
 import complaintRoutes from "./src/modules/complaints/complaints.routes.js";
 import officialRoutes from "./src/modules/complaints/official.routes.js";
 import verificationRoutes from "./src/modules/complaints/verification.routes.js";
+import performanceRoutes from "./src/modules/performance/performance.routes.js";
 
 dotenv.config();
 
@@ -29,6 +30,9 @@ app.use("/api/auth", authRoutes);
 app.use("/api/complaints", complaintRoutes);
 app.use("/api/complaints", officialRoutes);
 app.use("/api/complaints", verificationRoutes);
+
+// Performance routes
+app.use("/api/performance", performanceRoutes);
 
 app.listen(PORT, async () => {
   console.log(`Server running on port ${PORT}`);
