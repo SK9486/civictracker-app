@@ -1,0 +1,71 @@
+-- CivicTrack Database Schema
+
+CREATE TABLE IF NOT EXISTS roles (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR(50) UNIQUE NOT NULL, -- Citizen, Ward Representative, Department Officer, Department Head, Field Officer, Municipal Commissioner, District Collector, System Administrator
+  description TEXT
+);
+
+CREATE TABLE IF NOT EXISTS users (
+  id SERIAL PRIMARY KEY,
+  username VARCHAR(100) NOT NULL,
+  email VARCHAR(255) UNIQUE NOT NULL,
+  password_hash VARCHAR(255) NOT NULL,
+  created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS user_roles (
+  user_id INT REFERENCES users(id) ON DELETE CASCADE,
+  role_id INT REFERENCES roles(id) ON DELETE CASCADE,
+  PRIMARY KEY (user_id, role_id)
+);
+
+CREATE TABLE IF NOT EXISTS cities (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR(100) UNIQUE NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS zones (
+  id SERIAL PRIMARY KEY,
+  city_id INT REFERENCES cities(id) ON DELETE CASCADE,
+  name VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS wards (
+  id SERIAL PRIMARY KEY,
+  zone_id INT REFERENCES zones(id) ON DELETE CASCADE,
+  ward_number INT NOT NULL,
+  name VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS localities (
+  id SERIAL PRIMARY KEY,
+  ward_id INT REFERENCES wards(id) ON DELETE CASCADE,
+  name VARCHAR(100) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS departments (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR(100) UNIQUE NOT NULL,
+  description TEXT
+);
+
+CREATE TABLE IF NOT EXISTS complaint_categories (
+  id SERIAL PRIMARY KEY,
+  name VARCHAR(100) UNIQUE NOT NULL,
+  description TEXT
+);
+
+CREATE TABLE IF NOT EXISTS complaints(
+  id SERIAL PRIMARY KEY,
+  citizen_id INT REFERENCES users(id) ON DELETE CASCADE,
+  category_id INT REFERENCES complaint_categories(id) ON DELETE CASCADE,
+  title VARCHAR(255) NOT NULL,
+  description TEXT NOT NULL,
+  visibility VARCHAR(20) NOT NULL CHECK(visibility IN ('public','private')),
+  status VARCHAR(50) NOT NULL DEFAULT 'Submitted' CHECK(status IN ('Submitted', 'Under Review', 'Assigned', 'In Progress', 'Resolved – Awaiting Citizen Verification', 'Verified Resolved', 'Reopened', 'Rejected')),
+  ward_id INT REFERENCES wards(id) ON DELETE CASCADE,
+  locality_id INT REFERENCES localities(id) ON DELETE CASCADE,
+  submission_timestamp TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+  original_deadline TIMESTAMP WITH TIME ZONE
+);
