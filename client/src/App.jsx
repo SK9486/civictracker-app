@@ -1,187 +1,337 @@
 import React, { useState, useEffect } from 'react';
-import { Layout, Menu, Card, Form, Input, Button, Table, Tabs, message, Typography, Space } from 'antd';
-import { UserOutlined, FileTextOutlined, PlusCircleOutlined, LogoutOutlined } from '@ant-design/icons';
+import { AuthProvider, useAuth } from './context/AuthContext.jsx';
+import Navbar from './components/Navbar.jsx';
+import StatusBadge from './components/StatusBadge.jsx';
+import PerformanceDashboard from './pages/PerformanceDashboard.jsx';
 import { api } from './services/api.js';
 
-const { Header, Content, Footer } = Layout;
-const { Title, Paragraph } = Typography;
-
-export default function App() {
-  const [token, setToken] = useState(localStorage.getItem('civictrack_token') || '');
-  const [user, setUser] = useState(JSON.parse(localStorage.getItem('civictrack_user') || 'null'));
+function MainApp() {
+  const { user, token, login, register, logout } = useAuth();
+  const [currentTab, setCurrentTab] = useState('complaints');
   const [complaints, setComplaints] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [authMode, setAuthMode] = useState('login');
+
+  // Form states
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [username, setUsername] = useState('');
+
+  // New complaint form state
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [categoryId, setCategoryId] = useState('1');
+  const [wardId, setWardId] = useState('1');
+  const [localityId, setLocalityId] = useState('1');
+  const [visibility, setVisibility] = useState('public');
 
   useEffect(() => {
     if (token) {
-      fetchComplaints();
+      loadComplaints();
     }
   }, [token]);
 
-  const fetchComplaints = async () => {
+  const loadComplaints = async () => {
     try {
       setLoading(true);
       const data = await api.getMyComplaints(token);
       setComplaints(data);
     } catch (err) {
-      message.error(err.message);
+      console.error(err);
     } finally {
       setLoading(false);
     }
   };
 
-  const handleLogin = async (values) => {
+  const handleLoginSubmit = async (e) => {
+    e.preventDefault();
     try {
-      const res = await api.login(values.email, values.password);
-      setToken(res.token);
-      setUser(res.user);
-      localStorage.setItem('civictrack_token', res.token);
-      localStorage.setItem('civictrack_user', JSON.stringify(res.user));
-      message.success('Login successful!');
+      await login(email, password);
     } catch (err) {
-      message.error(err.message);
+      alert(err.message);
     }
   };
 
-  const handleRegister = async (values) => {
+  const handleRegisterSubmit = async (e) => {
+    e.preventDefault();
     try {
-      await api.register(values.username, values.email, values.password);
-      message.success('Registration successful! Please log in.');
+      await register(username, email, password);
+      alert('Registration successful! Please login.');
+      setAuthMode('login');
     } catch (err) {
-      message.error(err.message);
+      alert(err.message);
     }
   };
 
-  const handleLogout = () => {
-    setToken('');
-    setUser(null);
-    localStorage.removeItem('civictrack_token');
-    localStorage.removeItem('civictrack_user');
-    message.info('Logged out successfully');
-  };
-
-  const handleCreateComplaint = async (values) => {
+  const handleComplaintSubmit = async (e) => {
+    e.preventDefault();
     try {
       await api.submitComplaint(token, {
-        title: values.title,
-        description: values.description,
-        category_id: parseInt(values.category_id, 10),
-        ward_id: parseInt(values.ward_id, 10),
-        locality_id: parseInt(values.locality_id, 10),
-        visibility: values.visibility || 'public'
+        title,
+        description,
+        category_id: parseInt(categoryId),
+        ward_id: parseInt(wardId),
+        locality_id: parseInt(localityId),
+        visibility
       });
-      message.success('Complaint submitted successfully!');
-      fetchComplaints();
+      alert('Complaint submitted successfully!');
+      setTitle('');
+      setDescription('');
+      setCurrentTab('complaints');
+      loadComplaints();
     } catch (err) {
-      message.error(err.message);
+      alert(err.message);
     }
   };
-
-  const complaintColumns = [
-    { title: 'ID', dataIndex: 'id', key: 'id' },
-    { title: 'Title', dataIndex: 'title', key: 'title' },
-    { title: 'Status', dataIndex: 'status', key: 'status' },
-    { title: 'Visibility', dataIndex: 'visibility', key: 'visibility' },
-    { title: 'Ward', dataIndex: 'ward_name', key: 'ward_name' },
-    { title: 'Submitted', dataIndex: 'submission_timestamp', key: 'submission_timestamp', render: (val) => new Date(val).toLocaleString() },
-  ];
 
   if (!token) {
     return (
-      <Layout style={{ minHeight: '100vh', background: '#f0f2f5', display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-        <Card title="CivicTrack Portal — Login & Register" style={{ width: 420, boxShadow: '0 4px 12px rgba(0,0,0,0.1)' }}>
-          <Tabs defaultActiveKey="1" items={[
-            {
-              key: '1',
-              label: 'Login',
-              children: (
-                <Form layout="vertical" onFinish={handleLogin}>
-                  <Form.Item name="email" label="Email" rules={[{ required: true, type: 'email' }]}>
-                    <Input placeholder="Enter your email" />
-                  </Form.Item>
-                  <Form.Item name="password" label="Password" rules={[{ required: true }]}>
-                    <Input.Password placeholder="Enter password" />
-                  </Form.Item>
-                  <Button type="primary" htmlType="submit" block>Login</Button>
-                </Form>
-              )
-            },
-            {
-              key: '2',
-              label: 'Register',
-              children: (
-                <Form layout="vertical" onFinish={handleRegister}>
-                  <Form.Item name="username" label="Username" rules={[{ required: true }]}>
-                    <Input placeholder="Choose username" />
-                  </Form.Item>
-                  <Form.Item name="email" label="Email" rules={[{ required: true, type: 'email' }]}>
-                    <Input placeholder="Enter email" />
-                  </Form.Item>
-                  <Form.Item name="password" label="Password" rules={[{ required: true }]}>
-                    <Input.Password placeholder="Choose password" />
-                  </Form.Item>
-                  <Button type="primary" htmlType="submit" block>Register Citizen</Button>
-                </Form>
-              )
-            }
-          ]} />
-        </Card>
-      </Layout>
+      <div className="min-h-screen bg-slate-100 flex items-center justify-center p-6">
+        <div className="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md p-8">
+          <div className="text-center mb-8">
+            <h1 className="text-2xl font-bold text-slate-900">CivicTrack Portal v2.0</h1>
+            <p className="text-sm text-slate-500">Public Grievance & Accountability System</p>
+          </div>
+
+          <div className="flex border-b border-slate-200 mb-6">
+            <button 
+              onClick={() => setAuthMode('login')} 
+              className={`flex-1 pb-3 font-semibold text-sm transition ${authMode === 'login' ? 'text-blue-600 border-b-2 border-blue-600' : 'text-slate-400 hover:text-slate-600'}`}
+            >
+              Sign In
+            </button>
+            <button 
+              onClick={() => setAuthMode('register')} 
+              className={`flex-1 pb-3 font-semibold text-sm transition ${authMode === 'register' ? 'text-blue-600 border-b-2 border-blue-600' : 'text-slate-400 hover:text-slate-600'}`}
+            >
+              Register Citizen
+            </button>
+          </div>
+
+          {authMode === 'login' ? (
+            <form onSubmit={handleLoginSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 uppercase mb-1">Email Address</label>
+                <input 
+                  type="email" 
+                  value={email} 
+                  onChange={e => setEmail(e.target.value)} 
+                  required 
+                  className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm" 
+                  placeholder="alex@civictrack.com" 
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 uppercase mb-1">Password</label>
+                <input 
+                  type="password" 
+                  value={password} 
+                  onChange={e => setPassword(e.target.value)} 
+                  required 
+                  className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm" 
+                  placeholder="••••••••" 
+                />
+              </div>
+              <button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-2.5 rounded-lg transition text-sm">Sign In</button>
+            </form>
+          ) : (
+            <form onSubmit={handleRegisterSubmit} className="space-y-4">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 uppercase mb-1">Username</label>
+                <input 
+                  type="text" 
+                  value={username} 
+                  onChange={e => setUsername(e.target.value)} 
+                  required 
+                  className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm" 
+                  placeholder="Choose username" 
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 uppercase mb-1">Email Address</label>
+                <input 
+                  type="email" 
+                  value={email} 
+                  onChange={e => setEmail(e.target.value)} 
+                  required 
+                  className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm" 
+                  placeholder="alex@civictrack.com" 
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 uppercase mb-1">Password</label>
+                <input 
+                  type="password" 
+                  value={password} 
+                  onChange={e => setPassword(e.target.value)} 
+                  required 
+                  className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm" 
+                  placeholder="••••••••" 
+                />
+              </div>
+              <button type="submit" className="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2.5 rounded-lg transition text-sm">Register Citizen</button>
+            </form>
+          )}
+        </div>
+      </div>
     );
   }
 
   return (
-    <Layout style={{ minHeight: '100vh' }}>
-      <Header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: '#001529' }}>
-        <Title level={4} style={{ color: 'white', margin: 0 }}>CivicTrack · Citizen Accountability Portal</Title>
-        <Space>
-          <span style={{ color: 'white' }}>Welcome, {user?.username} ({user?.role})</span>
-          <Button type="primary" danger icon={<LogoutOutlined />} onClick={handleLogout}>Logout</Button>
-        </Space>
-      </Header>
-      <Content style={{ padding: '24px 50px' }}>
-        <Tabs defaultActiveKey="1" items={[
-          {
-            key: '1',
-            label: <span><FileTextOutlined />My Complaints</span>,
-            children: (
-              <Card title="My Submitted Complaints">
-                <Table dataSource={complaints} columns={complaintColumns} rowKey="id" loading={loading} />
-              </Card>
-            )
-          },
-          {
-            key: '2',
-            label: <span><PlusCircleOutlined />Submit Complaint</span>,
-            children: (
-              <Card title="Report a Public Issue" style={{ maxWidth: 600, margin: '0 auto' }}>
-                <Form layout="vertical" onFinish={handleCreateComplaint}>
-                  <Form.Item name="title" label="Complaint Title" rules={[{ required: true }]}>
-                    <Input placeholder="e.g. Broken streetlight on Main Road" />
-                  </Form.Item>
-                  <Form.Item name="description" label="Description" rules={[{ required: true }]}>
-                    <Input.TextArea rows={4} placeholder="Detailed explanation of the issue" />
-                  </Form.Item>
-                  <Form.Item name="category_id" label="Category ID (1: Water, 2: Road, 3: Light, 4: Garbage)" rules={[{ required: true }]}>
-                    <Input placeholder="1, 2, 3, or 4" />
-                  </Form.Item>
-                  <Form.Item name="ward_id" label="Ward ID" rules={[{ required: true }]}>
-                    <Input placeholder="e.g. 1" />
-                  </Form.Item>
-                  <Form.Item name="locality_id" label="Locality ID" rules={[{ required: true }]}>
-                    <Input placeholder="e.g. 1" />
-                  </Form.Item>
-                  <Form.Item name="visibility" label="Visibility (public / private)">
-                    <Input placeholder="public" defaultValue="public" />
-                  </Form.Item>
-                  <Button type="primary" htmlType="submit" block>Submit Grievance</Button>
-                </Form>
-              </Card>
-            )
-          }
-        ]} />
-      </Content>
-      <Footer style={{ textAlign: 'center' }}>CivicTrack Platform ©2026 — Civitas City Prototype</Footer>
-    </Layout>
+    <div className="min-h-screen bg-slate-50 flex flex-col">
+      <Navbar user={user} onLogout={logout} currentTab={currentTab} setTab={setCurrentTab} />
+
+      <main className="max-w-7xl mx-auto px-6 py-8 flex-1 w-full">
+        {currentTab === 'complaints' && (
+          <div className="space-y-6">
+            <div className="flex justify-between items-center">
+              <div>
+                <h2 className="text-xl font-bold text-slate-900">My Complaints</h2>
+                <p className="text-sm text-slate-500">Track and manage your submitted grievances</p>
+              </div>
+              <button 
+                onClick={() => setCurrentTab('new')} 
+                className="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg font-medium text-sm transition shadow-sm"
+              >
+                + Report Grievance
+              </button>
+            </div>
+
+            {loading ? (
+              <div className="text-center py-12 text-slate-500">Loading complaints...</div>
+            ) : complaints.length === 0 ? (
+              <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-12 text-center">
+                <p className="text-slate-500 mb-4">You haven't submitted any complaints yet.</p>
+                <button onClick={() => setCurrentTab('new')} className="bg-blue-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-blue-700 transition text-sm">
+                  Submit Your First Complaint
+                </button>
+              </div>
+            ) : (
+              <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                <table className="w-full text-left border-collapse">
+                  <thead>
+                    <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
+                      <th className="p-4">ID</th>
+                      <th className="p-4">Title</th>
+                      <th className="p-4">Status</th>
+                      <th className="p-4">Visibility</th>
+                      <th className="p-4">Ward</th>
+                      <th className="p-4">Submitted At</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 text-sm">
+                    {complaints.map(c => (
+                      <tr key={c.id} className="hover:bg-slate-50">
+                        <td className="p-4 font-semibold text-slate-900">#{c.id}</td>
+                        <td className="p-4 text-slate-800 font-medium">{c.title}</td>
+                        <td className="p-4"><StatusBadge status={c.status} /></td>
+                        <td className="p-4 uppercase text-xs font-medium text-slate-500">{c.visibility}</td>
+                        <td className="p-4 text-slate-600">{c.ward_name || 'Ward ' + c.ward_id}</td>
+                        <td className="p-4 text-slate-500">{new Date(c.submission_timestamp).toLocaleString()}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </div>
+        )}
+
+        {currentTab === 'new' && (
+          <div className="bg-white rounded-xl shadow-sm border border-slate-200 p-8 max-w-2xl mx-auto">
+            <h2 className="text-xl font-bold text-slate-900 mb-1">Report a Public Grievance</h2>
+            <p className="text-sm text-slate-500 mb-6">Provide details below to route your complaint to the responsible ward department</p>
+            
+            <form onSubmit={handleComplaintSubmit} className="space-y-5">
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 uppercase mb-1">Complaint Title</label>
+                <input 
+                  type="text" 
+                  value={title} 
+                  onChange={e => setTitle(e.target.value)} 
+                  required 
+                  className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm" 
+                  placeholder="e.g. Major water pipe leakage on Main Street" 
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 uppercase mb-1">Description</label>
+                <textarea 
+                  value={description} 
+                  onChange={e => setDescription(e.target.value)} 
+                  rows="4" 
+                  required 
+                  className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm" 
+                  placeholder="Describe the issue in detail..." 
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 uppercase mb-1">Category</label>
+                  <select 
+                    value={categoryId} 
+                    onChange={e => setCategoryId(e.target.value)} 
+                    className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm"
+                  >
+                    <option value="1">1 - Water Leakage</option>
+                    <option value="2">2 - Pothole & Road Damage</option>
+                    <option value="3">3 - Streetlight Not Working</option>
+                    <option value="4">4 - Garbage Accumulation</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 uppercase mb-1">Visibility</label>
+                  <select 
+                    value={visibility} 
+                    onChange={e => setVisibility(e.target.value)} 
+                    className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm"
+                  >
+                    <option value="public">Public</option>
+                    <option value="private">Private</option>
+                  </select>
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 uppercase mb-1">Ward ID</label>
+                  <input 
+                    type="number" 
+                    value={wardId} 
+                    onChange={e => setWardId(e.target.value)} 
+                    required 
+                    className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm" 
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 uppercase mb-1">Locality ID</label>
+                  <input 
+                    type="number" 
+                    value={localityId} 
+                    onChange={e => setLocalityId(e.target.value)} 
+                    required 
+                    className="w-full px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm" 
+                  />
+                </div>
+              </div>
+              <button type="submit" className="w-full bg-blue-600 hover:bg-blue-700 text-white font-semibold py-3 rounded-lg transition text-sm">
+                Submit Grievance
+              </button>
+            </form>
+          </div>
+        )}
+
+        {currentTab === 'performance' && (
+          <PerformanceDashboard />
+        )}
+      </main>
+    </div>
+  );
+}
+
+export default function App() {
+  return (
+    <AuthProvider>
+      <MainApp />
+    </AuthProvider>
   );
 }

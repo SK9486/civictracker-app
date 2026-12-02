@@ -10,7 +10,7 @@ import verificationRoutes from "./src/modules/complaints/verification.routes.js"
 import performanceRoutes from "./src/modules/performance/performance.routes.js";
 
 dotenv.config();
-
+console.log("Loaded DB user:", new URL(process.env.DATABASE_URL).username);
 const app = express();
 const PORT = process.env.PORT || 5000;
 

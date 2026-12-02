@@ -90,3 +90,56 @@ export const submitComplaint = async (req, res) => {
     res.status(500).json({ error: "Internal server error" });
   }
 };
+
+export const getComplaintDetails = async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user.id;
+    const userRole = req.user.role;
+
+    const complaintResult = await query(
+      `SELECT c.*, w.name as ward_name, l.name as locality_name, d.name as department_name, u.username as citizen_name
+       FROM complaints c
+       LEFT JOIN wards w ON c.ward_id = w.id
+       LEFT JOIN localities l ON c.locality_id = l.id
+       LEFT JOIN complaint_assignments ca ON c.id = ca.complaint_id AND ca.end_timestamp IS NULL
+       LEFT JOIN departments d ON ca.department_id = d.id
+       LEFT JOIN users u ON c.citizen_id = u.id
+       WHERE c.id = $1`,
+      [id]
+    );
+
+    if (complaintResult.rows.length === 0) {
+      return res.status(404).json({ error: "Complaint not found" });
+    }
+
+    const complaint = complaintResult.rows[0];
+
+    if (userRole === 'Citizen' && complaint.citizen_id !== userId && complaint.visibility !== 'public') {
+      return res.status(403).json({ error: "Access denied" });
+    }
+
+    const activitiesResult = await query(
+      `SELECT act.*, u.username as actor_name
+       FROM complaint_activities act
+       LEFT JOIN users u ON act.actor_id = u.id
+       WHERE act.complaint_id = $1
+       ORDER BY act.timestamp ASC`,
+      [id]
+    );
+
+    const reviewResult = await query(
+      `SELECT * FROM citizen_reviews WHERE complaint_id = $1`,
+      [id]
+    );
+
+    res.json({
+      complaint,
+      activities: activitiesResult.rows,
+      review: reviewResult.rows[0] || null
+    });
+  } catch (err) {
+    console.error("Error fetching complaint details:", err);
+    res.status(500).json({ error: "Internal server error" });
+  }
+};
