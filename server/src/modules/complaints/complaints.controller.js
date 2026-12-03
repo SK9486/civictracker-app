@@ -105,8 +105,18 @@ export const submitComplaint = async (req, res) => {
     ]);
     const newComplaint = createComplaintResult.rows[0];
 
-    // Assign to initial department based on category_id (1-4)
-    const department_id = category_id <= 4 ? category_id : 1;
+    // Route each category to the department that owns it.
+    const CATEGORY_DEPARTMENT_MAP = {
+      1: 1, // Water Leakage -> Water Supply
+      2: 2, // Pothole & Road Damage -> Road & Infrastructure
+      3: 4, // Streetlight Not Working -> Electricity
+      4: 3, // Garbage Accumulation -> Sanitation
+      5: 5, // Park Maintenance -> Parks & Horticulture
+      6: 6, // Public Health Hazard -> Public Health
+      7: 7, // Drainage Blockage -> Drainage & Sewerage
+      8: 8, // Traffic Signal Fault -> Traffic & Transport
+    };
+    const department_id = CATEGORY_DEPARTMENT_MAP[category_id] || 1;
     await query(
       `INSERT INTO complaint_assignments (complaint_id, department_id, assigning_user_id, assignment_timestamp)
        VALUES ($1, $2, $3, $4)`,

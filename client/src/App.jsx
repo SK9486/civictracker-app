@@ -485,6 +485,10 @@ function NewComplaintForm({ token, onSubmitted, onCancel }) {
               <option value="2">Pothole & Road Damage</option>
               <option value="3">Streetlight Not Working</option>
               <option value="4">Garbage Accumulation</option>
+              <option value="5">Park Maintenance</option>
+              <option value="6">Public Health Hazard</option>
+              <option value="7">Drainage Blockage</option>
+              <option value="8">Traffic Signal Fault</option>
             </select>
           </Field>
 

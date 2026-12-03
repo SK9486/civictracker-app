@@ -40,6 +40,28 @@ Per the `CivicTrack_V2_Project_Plan.pdf`, V2 focuses on:
 
 ---
 
+## 🔑 Demo Accounts
+
+The seed loads **15 citizens, 18 officials, 12 wards, 25 localities, 8 departments and 44 complaints** with a realistic activity trail.
+
+All seeded accounts use the password **`password123`** unless noted below.
+
+| Role | Email | Password |
+| --- | --- | --- |
+| Citizen | `aarav.sharma@example.com` | `password123` |
+| Ward Representative | `ward.rep.north@civictrack.com` | `password123` |
+| Department Officer | `dept.officer.water@civictrack.com` | `password123` |
+| Department Head | `dept.head.water@civictrack.com` | `password123` |
+| Field Officer | `field.officer.parks@civictrack.com` | `password123` |
+| Municipal Commissioner | `commissioner@civictrack.com` | `password123` |
+| District Collector | `collector@civictrack.com` | `password123` |
+| System Administrator | `admin@civictrack.com` | `password123` |
+| Department Officer (legacy) | `sk@gmail.com` | `12345678` |
+
+> The public grievance board is available from the sign-in screen without an account.
+
+---
+
 ## 📂 Repository Structure
 ```text
 civictrack/
@@ -74,6 +96,10 @@ civictrack/
 3. **Initialize Database & Seed Data:**
    ```bash
    node server/src/config/init-db.js
+   ```
+   To **wipe and reload** the realistic demo dataset at any time:
+   ```bash
+   cd server && npm run db:reset
    ```
 4. **Start the Express Backend:**
    ```bash
