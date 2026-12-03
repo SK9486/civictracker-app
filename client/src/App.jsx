@@ -6,6 +6,7 @@ import StatusBadge from './components/StatusBadge.jsx';
 import PerformanceDashboard from './pages/PerformanceDashboard.jsx';
 import Profile from './pages/Profile.jsx';
 import PublicComplaints from './pages/PublicComplaints.jsx';
+import AdminWorkspace from './pages/admin/AdminWorkspace.jsx';
 import ComplaintDetailModal from './components/ComplaintDetailModal.jsx';
 import { api } from './services/api.js';
 import { AWAITING_STATUS, CLOSED_STATUSES, STATUS_FILTERS } from './constants.js';
@@ -651,6 +652,11 @@ function MainApp() {
         onBrowsePublic={() => setShowPublic(true)}
       />
     );
+  }
+
+  // System Administrators get a completely separate workspace.
+  if (user?.role === 'System Administrator') {
+    return <AdminWorkspace />;
   }
 
   return (

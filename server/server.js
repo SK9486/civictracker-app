@@ -8,6 +8,7 @@ import complaintRoutes from "./src/modules/complaints/complaints.routes.js";
 import officialRoutes from "./src/modules/complaints/official.routes.js";
 import verificationRoutes from "./src/modules/complaints/verification.routes.js";
 import performanceRoutes from "./src/modules/performance/performance.routes.js";
+import adminRoutes from "./src/modules/admin/admin.routes.js";
 
 dotenv.config();
 console.log("Loaded DB user:", new URL(process.env.DATABASE_URL).username);
@@ -33,6 +34,9 @@ app.use("/api/complaints", verificationRoutes);
 
 // Performance routes
 app.use("/api/performance", performanceRoutes);
+
+// System Administrator routes
+app.use("/api/admin", adminRoutes);
 
 app.listen(PORT, async () => {
   console.log(`Server running on port ${PORT}`);

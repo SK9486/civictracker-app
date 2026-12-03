@@ -168,6 +168,31 @@ export const SparkIcon = (props) => (
   </Svg>
 );
 
+export const LayoutDashboardIcon = (props) => (
+  <Svg {...props}>
+    <rect x="3" y="3" width="7" height="9" rx="1.5" />
+    <rect x="14" y="3" width="7" height="5" rx="1.5" />
+    <rect x="14" y="12" width="7" height="9" rx="1.5" />
+    <rect x="3" y="16" width="7" height="5" rx="1.5" />
+  </Svg>
+);
+
+export const UsersIcon = (props) => (
+  <Svg {...props}>
+    <circle cx="9" cy="8" r="3.5" />
+    <path d="M2.5 20a6.5 6.5 0 0 1 13 0" />
+    <path d="M16 5.2a3.5 3.5 0 0 1 0 5.6" />
+    <path d="M18 20a6.5 6.5 0 0 0-3-5.5" />
+  </Svg>
+);
+
+export const PencilIcon = (props) => (
+  <Svg {...props}>
+    <path d="M12 20h9" />
+    <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4 12.5-12.5z" />
+  </Svg>
+);
+
 export const Spinner = ({ className = 'h-4 w-4' }) => (
   <svg
     className={`animate-spin ${className}`}

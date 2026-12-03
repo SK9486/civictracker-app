@@ -167,6 +167,30 @@ export const api = {
       )
     ),
 
+  // System Administrator
+  getAdminComplaints: (token) =>
+    call(http.get('/admin/complaints', { headers: authHeaders(token) })),
+
+  updateAdminComplaint: (token, id, payload) =>
+    call(
+      http.patch(`/admin/complaints/${id}`, payload, {
+        headers: authHeaders(token),
+      })
+    ),
+
+  getAdminUsers: (token) =>
+    call(http.get('/admin/users', { headers: authHeaders(token) })),
+
+  updateAdminUser: (token, id, payload) =>
+    call(
+      http.patch(`/admin/users/${id}`, payload, {
+        headers: authHeaders(token),
+      })
+    ),
+
+  getAdminPerformance: (token) =>
+    call(http.get('/admin/performance', { headers: authHeaders(token) })),
+
   // Performance (public)
   getCityPerformance: () => call(http.get('/performance/city')),
 
