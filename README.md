@@ -61,17 +61,29 @@ civictrack/
 1. **Clone the repository & configure environment variables:**
    ```bash
    cp .env.example server/.env
+   cp client/.env.example client/.env
    ```
-2. **Initialize Database & Seed Data:**
+   `client/.env` centralises the backend URL used by the frontend:
+   ```bash
+   VITE_API_URL=http://localhost:5000/api
+   ```
+2. **Install dependencies:**
+   ```bash
+   npm run install:all
+   ```
+3. **Initialize Database & Seed Data:**
    ```bash
    node server/src/config/init-db.js
    ```
-3. **Start the Express Backend:**
+4. **Start the Express Backend:**
    ```bash
    npm run server
    ```
-4. **Open the Frontend Portal:**
-   Open `client/index.html` in any web browser to interact with the portal.
+5. **Start the Frontend (Vite) and open the portal:**
+   ```bash
+   npm run client
+   ```
+   Then open `http://localhost:3000` in your browser.
 
 ---
 
