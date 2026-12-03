@@ -71,5 +71,27 @@ export const api = {
     const data = await res.json();
     if (!res.ok) throw new Error(data.error || 'Failed to submit review');
     return data;
+  },
+
+  async updateComplaintStatus(token, id, status, remarks) {
+    const res = await fetch(`${API_BASE_URL}/complaints/${id}/status`, {
+      method: 'PATCH',
+      headers: getHeaders(token),
+      body: JSON.stringify({ status, remarks }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to update status');
+    return data;
+  },
+
+  async forwardComplaint(token, id, departmentId, reason) {
+    const res = await fetch(`${API_BASE_URL}/complaints/${id}/forward`, {
+      method: 'POST',
+      headers: getHeaders(token),
+      body: JSON.stringify({ department_id: parseInt(departmentId), reason }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Failed to forward complaint');
+    return data;
   }
 };

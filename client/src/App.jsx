@@ -27,6 +27,10 @@ function MainApp() {
   const [localityId, setLocalityId] = useState('1');
   const [visibility, setVisibility] = useState('public');
 
+  // Search and filter state
+  const [searchQuery, setSearchQuery] = useState('');
+  const [statusFilter, setStatusFilter] = useState('ALL');
+
   useEffect(() => {
     if (token) {
       loadComplaints();
@@ -44,6 +48,13 @@ function MainApp() {
       setLoading(false);
     }
   };
+
+  const filteredComplaints = complaints.filter(c => {
+    const matchesSearch = c.title.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                          (c.description && c.description.toLowerCase().includes(searchQuery.toLowerCase()));
+    const matchesStatus = statusFilter === 'ALL' || c.status === statusFilter;
+    return matchesSearch && matchesStatus;
+  });
 
   const handleLoginSubmit = async (e) => {
     e.preventDefault();
@@ -213,31 +224,83 @@ function MainApp() {
                 )}
               </div>
             ) : (
-              <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
-                <table className="w-full text-left border-collapse">
-                  <thead>
-                    <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
-                      <th className="p-4">ID</th>
-                      <th className="p-4">Title</th>
-                      <th className="p-4">Status</th>
-                      <th className="p-4">Visibility</th>
-                      <th className="p-4">Ward</th>
-                      <th className="p-4">Submitted At</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 text-sm">
-                    {complaints.map(c => (
-                      <tr key={c.id} onClick={() => setSelectedComplaintId(c.id)} className="hover:bg-blue-50/50 cursor-pointer transition">
-                        <td className="p-4 font-semibold text-slate-900">#{c.id}</td>
-                        <td className="p-4 text-slate-800 font-medium">{c.title}</td>
-                        <td className="p-4"><StatusBadge status={c.status} /></td>
-                        <td className="p-4 uppercase text-xs font-medium text-slate-500">{c.visibility}</td>
-                        <td className="p-4 text-slate-600">{c.ward_name || 'Ward ' + c.ward_id}</td>
-                        <td className="p-4 text-slate-500">{new Date(c.submission_timestamp).toLocaleString()}</td>
+              <div className="space-y-6">
+                {/* Summary Metric Cards */}
+                <div className="grid grid-cols-4 gap-4">
+                  <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                    <p className="text-xs font-semibold text-slate-400 uppercase">Total Submitted</p>
+                    <p className="text-2xl font-bold text-slate-900 mt-1">{complaints.length}</p>
+                  </div>
+                  <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                    <p className="text-xs font-semibold text-slate-400 uppercase">Pending / Active</p>
+                    <p className="text-2xl font-bold text-amber-600 mt-1">{complaints.filter(c => c.status !== 'Verified & Closed').length}</p>
+                  </div>
+                  <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                    <p className="text-xs font-semibold text-slate-400 uppercase">Awaiting Verification</p>
+                    <p className="text-2xl font-bold text-blue-600 mt-1">{complaints.filter(c => c.status && c.status.includes('Resolved')).length}</p>
+                  </div>
+                  <div className="bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                    <p className="text-xs font-semibold text-slate-400 uppercase">Verified & Closed</p>
+                    <p className="text-2xl font-bold text-emerald-600 mt-1">{complaints.filter(c => c.status === 'Verified & Closed').length}</p>
+                  </div>
+                </div>
+
+                {/* Search & Filter Bar */}
+                <div className="flex gap-4 bg-white p-4 rounded-xl shadow-sm border border-slate-200">
+                  <input 
+                    type="text" 
+                    placeholder="Search complaints by title or description..." 
+                    value={searchQuery} 
+                    onChange={e => setSearchQuery(e.target.value)} 
+                    className="flex-1 px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm"
+                  />
+                  <select 
+                    value={statusFilter} 
+                    onChange={e => setStatusFilter(e.target.value)} 
+                    className="px-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:outline-none text-sm font-medium text-slate-700"
+                  >
+                    <option value="ALL">All Statuses</option>
+                    <option value="Submitted">Submitted</option>
+                    <option value="Ward Confirmed">Ward Confirmed</option>
+                    <option value="Under Investigation">Under Investigation</option>
+                    <option value="Resolved – Awaiting Citizen Verification">Resolved – Awaiting Verification</option>
+                    <option value="Verified & Closed">Verified & Closed</option>
+                    <option value="Reopened">Reopened</option>
+                  </select>
+                </div>
+
+                <div className="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="bg-slate-50 border-b border-slate-200 text-xs font-semibold text-slate-500 uppercase">
+                        <th className="p-4">ID</th>
+                        <th className="p-4">Title</th>
+                        <th className="p-4">Status</th>
+                        <th className="p-4">Visibility</th>
+                        <th className="p-4">Ward</th>
+                        <th className="p-4">Submitted At</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 text-sm">
+                      {filteredComplaints.length === 0 ? (
+                        <tr>
+                          <td colSpan="6" className="p-8 text-center text-slate-500">No matching complaints found.</td>
+                        </tr>
+                      ) : (
+                        filteredComplaints.map(c => (
+                          <tr key={c.id} onClick={() => setSelectedComplaintId(c.id)} className="hover:bg-blue-50/50 cursor-pointer transition">
+                            <td className="p-4 font-semibold text-slate-900">#{c.id}</td>
+                            <td className="p-4 text-slate-800 font-medium">{c.title}</td>
+                            <td className="p-4"><StatusBadge status={c.status} /></td>
+                            <td className="p-4 uppercase text-xs font-medium text-slate-500">{c.visibility}</td>
+                            <td className="p-4 text-slate-600">{c.ward_name || 'Ward ' + c.ward_id}</td>
+                            <td className="p-4 text-slate-500">{new Date(c.submission_timestamp).toLocaleString()}</td>
+                          </tr>
+                        ))
+                      )}
+                    </tbody>
+                  </table>
+                </div>
               </div>
             )}
           </div>
@@ -335,6 +398,7 @@ function MainApp() {
         <ComplaintDetailModal 
           token={token} 
           complaintId={selectedComplaintId} 
+          user={user}
           onClose={() => setSelectedComplaintId(null)} 
           onUpdated={loadComplaints} 
         />
