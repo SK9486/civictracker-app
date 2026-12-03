@@ -1,5 +1,23 @@
 import { query } from "../../config/db.js";
 
+// Columns that are safe to expose on the public grievance board. Citizen
+// identity and internal fields are deliberately excluded.
+const PUBLIC_COMPLAINT_COLUMNS = `
+  c.id,
+  c.title,
+  c.description,
+  c.status,
+  c.visibility,
+  c.submission_timestamp,
+  c.original_deadline,
+  c.ward_id,
+  w.name AS ward_name,
+  c.locality_id,
+  l.name AS locality_name,
+  cc.name AS category_name,
+  d.name AS department_name
+`;
+
 export const getMyComplaints = async (req, res) => {
   try {
     const userId = req.user.id;
@@ -158,5 +176,58 @@ export const getComplaintDetails = async (req, res) => {
   } catch (err) {
     console.error("Error fetching complaint details:", err);
     res.status(500).json({ error: "Internal server error" });
+  }
+};
+
+// Public, unauthenticated listing of complaints marked as public. No citizen
+// identity or internal workflow data is returned.
+export const getPublicComplaints = async (req, res) => {
+  try {
+    const result = await query(
+      `SELECT ${PUBLIC_COMPLAINT_COLUMNS}
+       FROM complaints c
+       LEFT JOIN wards w ON c.ward_id = w.id
+       LEFT JOIN localities l ON c.locality_id = l.id
+       LEFT JOIN complaint_categories cc ON c.category_id = cc.id
+       LEFT JOIN complaint_assignments ca ON c.id = ca.complaint_id AND ca.end_timestamp IS NULL
+       LEFT JOIN departments d ON ca.department_id = d.id
+       WHERE c.visibility = 'public'
+       ORDER BY c.submission_timestamp DESC`,
+    );
+
+    return res.json({ complaints: result.rows });
+  } catch (err) {
+    console.error("Error fetching public complaints:", err);
+    return res.status(500).json({ error: "Internal server error" });
+  }
+};
+
+// Public, unauthenticated details for a single public complaint.
+export const getPublicComplaint = async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    const result = await query(
+      `SELECT ${PUBLIC_COMPLAINT_COLUMNS}
+       FROM complaints c
+       LEFT JOIN wards w ON c.ward_id = w.id
+       LEFT JOIN localities l ON c.locality_id = l.id
+       LEFT JOIN complaint_categories cc ON c.category_id = cc.id
+       LEFT JOIN complaint_assignments ca ON c.id = ca.complaint_id AND ca.end_timestamp IS NULL
+       LEFT JOIN departments d ON ca.department_id = d.id
+       WHERE c.id = $1 AND c.visibility = 'public'`,
+      [id],
+    );
+
+    if (result.rows.length === 0) {
+      return res
+        .status(404)
+        .json({ error: "Complaint not found or is not publicly visible" });
+    }
+
+    return res.json({ complaint: result.rows[0] });
+  } catch (err) {
+    console.error("Error fetching public complaint details:", err);
+    return res.status(500).json({ error: "Internal server error" });
   }
 };

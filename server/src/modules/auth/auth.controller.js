@@ -101,3 +101,93 @@ export const registerCitizen = async (req, res) => {
     return res.status(500).json({ error: 'Internal server error' });
   }
 };
+
+// Fetch the signed-in user's account details plus grievance statistics.
+export const getProfile = async (req, res) => {
+  try {
+    const userId = req.user.id;
+
+    const userResult = await query(
+      `SELECT u.id, u.username, u.email, u.created_at, r.name AS role
+       FROM users u
+       JOIN user_roles ur ON u.id = ur.user_id
+       JOIN roles r ON ur.role_id = r.id
+       WHERE u.id = $1
+       LIMIT 1`,
+      [userId]
+    );
+
+    if (userResult.rows.length === 0) {
+      return res.status(404).json({ error: 'User account not found' });
+    }
+
+    const profile = userResult.rows[0];
+    const isCitizen = profile.role === 'Citizen';
+
+    const statsQuery = isCitizen
+      ? `SELECT
+           COUNT(*)::int AS total,
+           COUNT(*) FILTER (WHERE status = 'Verified Resolved')::int AS resolved,
+           COUNT(*) FILTER (WHERE status = 'Resolved – Awaiting Citizen Verification')::int AS awaiting,
+           COUNT(*) FILTER (WHERE status <> 'Verified Resolved')::int AS pending
+         FROM complaints
+         WHERE citizen_id = $1`
+      : `SELECT
+           COUNT(*)::int AS total,
+           COUNT(*) FILTER (WHERE status = 'Verified Resolved')::int AS resolved,
+           COUNT(*) FILTER (WHERE status = 'Resolved – Awaiting Citizen Verification')::int AS awaiting,
+           COUNT(*) FILTER (WHERE status <> 'Verified Resolved')::int AS pending
+         FROM complaints`;
+
+    const statsResult = await query(statsQuery, isCitizen ? [userId] : []);
+    const stats =
+      statsResult.rows[0] || { total: 0, resolved: 0, awaiting: 0, pending: 0 };
+
+    return res.json({ user: profile, stats });
+  } catch (err) {
+    console.error('Profile fetch error:', err);
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+};
+
+// Update the signed-in user's username and email address.
+export const updateProfile = async (req, res) => {
+  try {
+    const userId = req.user.id;
+    const { username, email } = req.body;
+
+    const result = await query(
+      `UPDATE users
+       SET username = $1, email = $2
+       WHERE id = $3
+       RETURNING id, username, email, created_at`,
+      [username.trim(), email.trim().toLowerCase(), userId]
+    );
+
+    if (result.rows.length === 0) {
+      return res.status(404).json({ error: 'User account not found' });
+    }
+
+    const roleResult = await query(
+      `SELECT r.name AS role
+       FROM user_roles ur
+       JOIN roles r ON ur.role_id = r.id
+       WHERE ur.user_id = $1
+       LIMIT 1`,
+      [userId]
+    );
+
+    return res.json({
+      message: 'Profile updated successfully',
+      user: { ...result.rows[0], role: roleResult.rows[0]?.role || null },
+    });
+  } catch (err) {
+    console.error('Profile update error:', err);
+    if (err.code === '23505') {
+      return res
+        .status(409)
+        .json({ error: 'That email address is already in use' });
+    }
+    return res.status(500).json({ error: 'Internal server error' });
+  }
+};

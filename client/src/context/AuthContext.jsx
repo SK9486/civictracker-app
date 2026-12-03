@@ -20,6 +20,14 @@ export function AuthProvider({ children }) {
     return await api.register(username, email, password);
   };
 
+  const updateUser = (patch) => {
+    setUser((prev) => {
+      const next = { ...(prev || {}), ...patch };
+      localStorage.setItem('civictrack_user', JSON.stringify(next));
+      return next;
+    });
+  };
+
   const logout = () => {
     setToken(null);
     setUser(null);
@@ -28,7 +36,9 @@ export function AuthProvider({ children }) {
   };
 
   return (
-    <AuthContext.Provider value={{ token, user, login, register, logout }}>
+    <AuthContext.Provider
+      value={{ token, user, login, register, logout, updateUser }}
+    >
       {children}
     </AuthContext.Provider>
   );

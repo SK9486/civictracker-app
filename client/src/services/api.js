@@ -110,6 +110,21 @@ export const api = {
   login: (email, password) =>
     call(http.post('/auth/login', { email, password })),
 
+  getProfile: (token) =>
+    call(http.get('/auth/me', { headers: authHeaders(token) })),
+
+  updateProfile: (token, payload) =>
+    call(http.patch('/auth/me', payload, { headers: authHeaders(token) })),
+
+  // Public grievance board (no auth required)
+  getPublicComplaints: async () => {
+    const data = await call(http.get('/complaints/public'));
+    return data.complaints || [];
+  },
+
+  getPublicComplaintDetails: (id) =>
+    call(http.get(`/complaints/public/${id}`)),
+
   // Complaints
   getMyComplaints: async (token) => {
     const data = await call(

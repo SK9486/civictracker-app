@@ -90,6 +90,10 @@ civictrack/
 ## 📡 Core REST API Endpoints
 - `POST /api/auth/register` — Citizen registration
 - `POST /api/auth/login` — User login & JWT issuance
+- `GET /api/auth/me` — Signed-in user profile & activity stats
+- `PATCH /api/auth/me` — Update username / email
+- `GET /api/complaints/public` — Public grievance board (no auth, public complaints only)
+- `GET /api/complaints/public/:id` — Public-safe complaint details (no auth)
 - `POST /api/complaints` — Submit public grievance
 - `GET /api/complaints/mine` — Track citizen's complaints
 - `PATCH /api/complaints/:id/status` — Official status update

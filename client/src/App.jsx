@@ -4,8 +4,11 @@ import { ToastProvider, useToast } from './context/ToastContext.jsx';
 import Navbar from './components/Navbar.jsx';
 import StatusBadge from './components/StatusBadge.jsx';
 import PerformanceDashboard from './pages/PerformanceDashboard.jsx';
+import Profile from './pages/Profile.jsx';
+import PublicComplaints from './pages/PublicComplaints.jsx';
 import ComplaintDetailModal from './components/ComplaintDetailModal.jsx';
 import { api } from './services/api.js';
+import { AWAITING_STATUS, CLOSED_STATUSES, STATUS_FILTERS } from './constants.js';
 import {
   AlertCircleIcon,
   ArrowRightIcon,
@@ -19,21 +22,8 @@ import {
   SearchIcon,
   ShieldCheckIcon,
   Spinner,
+  UserIcon,
 } from './components/icons.jsx';
-
-const CLOSED_STATUSES = ['Verified Resolved', 'Verified & Closed'];
-const AWAITING_STATUS = 'Resolved – Awaiting Citizen Verification';
-
-const STATUS_FILTERS = [
-  'Submitted',
-  'Under Review',
-  'Assigned',
-  'In Progress',
-  'Resolved – Awaiting Citizen Verification',
-  'Verified Resolved',
-  'Reopened',
-  'Rejected',
-];
 
 const inputClass =
   'w-full rounded-xl border border-slate-200 bg-slate-50 px-3.5 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 transition focus:border-blue-400 focus:bg-white focus:outline-none focus:ring-4 focus:ring-blue-500/10';
@@ -193,7 +183,7 @@ function LoadingState() {
   );
 }
 
-function AuthScreen({ authMode, setAuthMode }) {
+function AuthScreen({ authMode, setAuthMode, onBrowsePublic }) {
   const { login, register } = useAuth();
   const toast = useToast();
   const [email, setEmail] = useState('');
@@ -386,7 +376,16 @@ function AuthScreen({ authMode, setAuthMode }) {
             </form>
           </div>
 
-          <p className="mt-6 text-center text-xs text-slate-400">
+          <button
+            type="button"
+            onClick={onBrowsePublic}
+            className="mt-5 inline-flex w-full items-center justify-center gap-2 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+          >
+            Browse public grievances
+            <ArrowRightIcon className="h-4 w-4" />
+          </button>
+
+          <p className="mt-5 text-center text-xs text-slate-400">
             Protected by role-based access control.
           </p>
         </div>
@@ -556,6 +555,7 @@ function MainApp() {
   const [loading, setLoading] = useState(false);
   const [loadError, setLoadError] = useState('');
   const [authMode, setAuthMode] = useState('login');
+  const [showPublic, setShowPublic] = useState(false);
   const [selectedComplaintId, setSelectedComplaintId] = useState(null);
 
   const [searchQuery, setSearchQuery] = useState('');
@@ -618,6 +618,7 @@ function MainApp() {
       items.push({ id: 'new', label: 'Report Grievance', icon: PlusIcon });
     }
     items.push({ id: 'performance', label: 'Performance', icon: BarChartIcon });
+    items.push({ id: 'profile', label: 'Profile', icon: UserIcon });
     return items;
   }, [isCitizen]);
 
@@ -636,7 +637,16 @@ function MainApp() {
   }, [complaints, searchQuery, statusFilter]);
 
   if (!token) {
-    return <AuthScreen authMode={authMode} setAuthMode={setAuthMode} />;
+    if (showPublic) {
+      return <PublicComplaints onSignIn={() => setShowPublic(false)} />;
+    }
+    return (
+      <AuthScreen
+        authMode={authMode}
+        setAuthMode={setAuthMode}
+        onBrowsePublic={() => setShowPublic(true)}
+      />
+    );
   }
 
   return (
@@ -810,6 +820,8 @@ function MainApp() {
         )}
 
         {currentTab === 'performance' && <PerformanceDashboard />}
+
+        {currentTab === 'profile' && <Profile />}
       </main>
 
       {selectedComplaintId && (
